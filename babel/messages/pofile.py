@@ -640,10 +640,21 @@ def generate_po(
     comment_width = width if width and width > 0 else 76
 
     comment_wrapper = TextWrapper(width=comment_width, break_long_words=False)
+    # Location comments enclose filenames containing spaces or tabs in
+    # First Strong Isolate / Pop Directional Isolate markers (see
+    # _enclose_filename_if_necessary). Those markers only work if the
+    # whitespace inside them survives wrapping, so tabs must not be
+    # expanded and other whitespace must not be replaced.
+    location_wrapper = TextWrapper(
+        width=comment_width,
+        break_long_words=False,
+        expand_tabs=False,
+        replace_whitespace=False,
+    )
     header_wrapper = TextWrapper(width=width, subsequent_indent="# ", break_long_words=False)
 
-    def _format_comment(comment, prefix=''):
-        for line in comment_wrapper.wrap(comment):
+    def _format_comment(comment, prefix='', wrapper=None):
+        for line in (wrapper or comment_wrapper).wrap(comment):
             yield f"#{prefix} {line.strip()}\n"
 
     def _get_conflict_string(conflicts: list[ConflictInfo], plural_index: int | None = None) -> str:
@@ -736,7 +747,7 @@ def generate_po(
                 if lineno and include_lineno:
                     location = f"{location}:{lineno:d}"
                 locs[location] = None
-            yield from _format_comment(' '.join(locs), prefix=':')
+            yield from _format_comment(' '.join(locs), prefix=':', wrapper=location_wrapper)
         if message.flags:
             yield f"#{', '.join(['', *sorted(message.flags)])}\n"
 

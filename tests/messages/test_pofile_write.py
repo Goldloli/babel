@@ -412,7 +412,7 @@ def test_tab_in_location():
     catalog.add('foo', locations=[('utils\tb.py', 3)])
     buf = BytesIO()
     pofile.write_po(buf, catalog, omit_header=True, include_lineno=True)
-    assert buf.getvalue().strip() == b'''#: main.py:1 \xe2\x81\xa8utils        b.py\xe2\x81\xa9:3
+    assert buf.getvalue().strip() == b'''#: main.py:1 \xe2\x81\xa8utils\tb.py\xe2\x81\xa9:3
 msgid "foo"
 msgstr ""'''
 
@@ -423,9 +423,18 @@ def test_tab_in_location_already_enclosed():
     catalog.add('foo', locations=[('\u2068utils\tb.py\u2069', 3)])
     buf = BytesIO()
     pofile.write_po(buf, catalog, omit_header=True, include_lineno=True)
-    assert buf.getvalue().strip() == b'''#: main.py:1 \xe2\x81\xa8utils        b.py\xe2\x81\xa9:3
+    assert buf.getvalue().strip() == b'''#: main.py:1 \xe2\x81\xa8utils\tb.py\xe2\x81\xa9:3
 msgid "foo"
 msgstr ""'''
+
+
+def test_tab_in_location_round_trips():
+    catalog = Catalog()
+    catalog.add('Save', locations=[('a\tb.py', 7)])
+    buf = BytesIO()
+    pofile.write_po(buf, catalog, omit_header=True)
+    buf.seek(0)
+    assert pofile.read_po(buf)['Save'].locations == [('a\tb.py', 7)]
 
 
 def test_wrap_with_enclosed_file_locations():
